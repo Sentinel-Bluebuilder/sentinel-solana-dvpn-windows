@@ -11,7 +11,7 @@ describe('setup-daemon.ps1 on an install that already has a service home', () =>
   it('compares the staged device key with the installed one', () => {
     expect(script).toMatch(/\$Dvpnd key list --instance c0 --home \$h/);
     expect(script).toMatch(/\$old = & \$keyOf \$DaemonHome/);
-    expect(script).toMatch(/\$new = & \$keyOf \$Staging/);
+    expect(script).toMatch(/\$new = & \$keyOf \$snap/);
   });
 
   it('keeps the old home (moved, never deleted) and installs the staged one when the keys differ', () => {
@@ -22,9 +22,9 @@ describe('setup-daemon.ps1 on an install that already has a service home', () =>
   });
 
   it('deletes the staging copy only after the service runs from the installed home', () => {
-    const install = script.indexOf("Copy-Item -Path (Join-Path $Staging '*') -Destination $DaemonHome");
+    const install = script.indexOf("Copy-Item -Path (Join-Path $snap '*') -Destination $DaemonHome");
     const start = script.indexOf('Start-Service -Name $Service', install);
-    const drop = script.indexOf('Remove-Item -LiteralPath $Staging');
+    const drop = script.indexOf('Remove-StagingTree $Staging');
     expect(install).toBeGreaterThan(0);
     expect(start).toBeGreaterThan(install);
     expect(drop).toBeGreaterThan(start);

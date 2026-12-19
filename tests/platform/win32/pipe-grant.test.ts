@@ -98,6 +98,6 @@ describe.runIf(process.platform === 'win32')('grant-pipe.ps1 refuses unsafe inpu
     const r = run(['-Bridge', fake, '-User', 'S-1-5-21-1-2-3-1001']);
     rmSync(dir, { recursive: true, force: true });
     expect(r.code).toBe(1);
-    expect(r.result?.detail).toMatch(/can be changed by/);
+    expect(r.result?.detail).toMatch(/can be changed by|is owned by .*who can change it/);
   });
 });

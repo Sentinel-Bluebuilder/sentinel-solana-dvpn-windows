@@ -24,7 +24,8 @@ AfterAll {
   foreach ($p in $script:parents) {
     takeown.exe /F $p /R /D Y | Out-Null
     icacls.exe $p /grant '*S-1-5-32-544:(OI)(CI)F' /T /C /Q | Out-Null
-    Remove-Item -LiteralPath $p -Recurse -Force
+    # The child process that held the folder open may need a moment to end.
+    for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } }
   }
 }
 

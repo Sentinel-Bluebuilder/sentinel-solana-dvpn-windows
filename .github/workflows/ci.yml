@@ -100,12 +100,46 @@ jobs:
           gh release download v0.3.0 -R Sentinel-Bluebuilder/sentinel-solana-dvpn-windows -p '*.exe' -D old
           foreach ($d in 'old', 'new') {
             $exe = (Get-ChildItem $d -Filter *.exe | Select-Object -First 1).FullName
-            $p = Start-Process $exe -ArgumentList '/S' -Wait -PassThru
+            $p = Start-Process $exe -ArgumentList '/S' -PassThru
+            if (-not $p.WaitForExit(300000)) { Get-Process | Sort-Object StartTime -ErrorAction SilentlyContinue | Select-Object -Last 15 Name, Id, MainWindowTitle | Format-Table | Out-String; exit 1 }
             "$d installer exit $($p.ExitCode)"
             if ($p.ExitCode -ne 0) { exit 1 }
             $cmd = Get-ChildItem 'C:\Program Files\Devnet dVPN' -Recurse -Filter devnet-dvpn.cmd | Select-Object -First 1
             & $cmd.FullName version --json
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
-          Get-Service 'sentinel-dvpnd*' | Format-Table -AutoSize | Out-String
-          icacls "$env:ProgramData\sentinel-dvpn"
+      - name: The app starts and shows its window
+        shell: powershell
+        run: |
+          $exe = (Get-ChildItem 'C:\Program Files\Devnet dVPN' -Filter 'Devnet dVPN.exe').FullName
+          $p = Start-Process $exe -PassThru
+          $title = ''
+          for ($i = 0; $i -lt 40 -and -not $title; $i++) { Start-Sleep 1; $title = (Get-Process 'Devnet dVPN' -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle }
+          Start-Sleep 10
+          $alive = @(Get-Process 'Devnet dVPN' -ErrorAction SilentlyContinue).Count
+          "window '$title', $alive processes, exited $($p.HasExited)"
+          if (-not $title -or $p.HasExited -or $alive -lt 3) { exit 1 }
+
+  live:
+    # By hand only: spends devnet test tokens. One run at a time.
+    if: github.event_name == 'workflow_dispatch'
+    needs: upgrade
+    runs-on: windows-latest
+    timeout-minutes: 25
+    concurrency:
+      group: devnet-chain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: new
+      - name: Install
+        shell: powershell
+        run: |
+          $p = Start-Process (Get-ChildItem new -Filter *.exe | Select-Object -First 1).FullName -ArgumentList '/S' -Wait -PassThru
+          exit $p.ExitCode
+      - name: Connect through public devnet servers
+        env:
+          DVPN_TEST_KEY: ${{ secrets.DVPN_TEST_KEY }}
+        run: bash .github/scripts/live.sh

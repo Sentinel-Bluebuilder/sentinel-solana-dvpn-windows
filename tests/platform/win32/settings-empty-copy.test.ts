@@ -41,7 +41,7 @@ describe('an empty service config (Q0544)', () => {
   });
   it('the CLI refuses `daemon set` and explains `daemon settings` with the same words', () => {
     const src = fs.readFileSync('src/cli/daemon-cmd.ts', 'utf8');
-    expect(src).toContain('if (cur.empty) throw new Error(EMPTY_SETTINGS_COPY);');
+    expect(src).toMatch(/if \(cur\.empty\) throw cliErr\('daemon-settings-empty', [^\n]*, EMPTY_SETTINGS_COPY\);/);
     expect(src).toContain(': s.empty ? EMPTY_SETTINGS_COPY :');
   });
 });

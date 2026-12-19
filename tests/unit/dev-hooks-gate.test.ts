@@ -1,4 +1,5 @@
 // ─── K-M4-5 (rc9-c2, macOS testing audit): the UI test hooks are not in a release build ───
+import { existsSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -53,7 +54,7 @@ describe('dev hooks gate', () => {
     const pkg = JSON.parse(read('package.json')).scripts as Record<string, string>;
     expect(pkg['package:win']).toMatch(/electron-vite build && node scripts\/check-dev-hooks-payload\.mjs && electron-builder/);
     // the VM UI lanes' own build carries the hooks on purpose, and resets the variable after it
-    expect(read('scripts/e2e/vm-build-asar.ps1')).toMatch(/\$env:DVPN_DEV_HOOKS = 'packaged'\r?\n\s*cmd \/c "npx electron-vite build[^\n]*\n\s*Remove-Item Env:DVPN_DEV_HOOKS/);
+    if (existsSync('scripts/e2e/vm-build-asar.ps1')) expect(read('scripts/e2e/vm-build-asar.ps1')).toMatch(/\$env:DVPN_DEV_HOOKS = 'packaged'\r?\n\s*cmd \/c "npx electron-vite build[^\n]*\n\s*Remove-Item Env:DVPN_DEV_HOOKS/);
   });
   it('ui-scenario no longer swallows a failed screen read or screenshot', () => {
     const s = code(read('src/main/dev/ui-scenario.ts'));

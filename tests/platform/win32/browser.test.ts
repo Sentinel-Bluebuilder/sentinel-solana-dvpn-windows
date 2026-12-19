@@ -10,7 +10,7 @@ describe('browser through the VPN (F16.2)', () => {
     expect(a).toContain('--user-data-dir=C:\\p');
     expect(a).toContain('--disable-quic');
     expect(a).toContain('--force-webrtc-ip-handling-policy=disable_non_proxied_udp'); // CODE-AUDIT U-17
-    expect(a[a.length - 1]).toBe('https://api.ipify.org');
+    expect(a[a.length - 1]).toBe('https://api.ipify.org/');
   });
   it('refuses anything but a local SOCKS endpoint', () => {
     expect(() => browserArgs('10.0.0.1:1080', 'p', 'u')).toThrow(/not a local SOCKS endpoint/);
