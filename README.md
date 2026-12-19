@@ -12,7 +12,7 @@ Latest release, **v0.3.1** (<https://github.com/Sentinel-Bluebuilder/sentinel-so
 
 | Platform | File | SHA-256 |
 |---|---|---|
-| Windows 10/11 x64 | `Devnet-dVPN-Setup-0.3.1-x64.exe` | `@@SHA@@` |
+| Windows 10/11 x64 | `Devnet-dVPN-Setup-0.3.1-x64.exe` | `871aa332ce69b1bc18433720a239ab9c09f46e39c90dbb6fe14954b2eb1c2804` |
 | Checksums | `SHA256SUMS` | |
 
 The `sentinel-dvpnd` VPN service inside is the same build as in v0.3.0; the security fixes of v0.3.1 are in the app and its setup scripts.
