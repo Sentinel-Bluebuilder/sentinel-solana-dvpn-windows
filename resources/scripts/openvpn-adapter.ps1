@@ -9,7 +9,11 @@ $ErrorActionPreference = 'Continue'
 function Write-Result([string]$status, [string]$detail) {
   if ($Result) {
     $json = @{ status = $status; detail = $detail; at = (Get-Date).ToString('o') } | ConvertTo-Json -Compress
-    [System.IO.File]::WriteAllText($Result, $json, (New-Object System.Text.UTF8Encoding($false)))
+    # CreateNew: this step runs as administrator and the result sits in the user's temp folder, so a file or link
+    # someone put there first is refused, never written through.
+    $rb = (New-Object System.Text.UTF8Encoding($false)).GetBytes($json)
+    $rf = [System.IO.File]::Open($Result, 'CreateNew', 'Write', 'None')
+    try { $rf.Write($rb, 0, $rb.Length) } finally { $rf.Dispose() }
   }
 }
 

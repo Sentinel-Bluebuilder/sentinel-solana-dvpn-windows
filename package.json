@@ -1,6 +1,6 @@
 {
   "name": "devnet-dvpn",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Devnet dVPN — pure peer-to-peer dVPN desktop app on the Sentinel Solana devnet protocol",
   "main": "out/main/index.cjs",

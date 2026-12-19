@@ -83,7 +83,11 @@ function Finish {
   [System.IO.File]::WriteAllText((Join-Path $outDir 'install-deps.json'), ($report | ConvertTo-Json -Depth 5), $utf8)
   if ($Result) {
     $summary = [ordered]@{ status = $(if ($report.ok) { 'ok' } else { 'error' }); detail = (($failed | ForEach-Object { "$($_.name): $($_.detail)" }) -join '; '); report = $report }
-    [System.IO.File]::WriteAllText($Result, ($summary | ConvertTo-Json -Depth 6 -Compress), $utf8)
+    # CreateNew: this step runs as administrator and the result sits in the user's temp folder, so a file or link
+    # someone put there first is refused, never written through.
+    $rb = (New-Object System.Text.UTF8Encoding($false)).GetBytes(($summary | ConvertTo-Json -Depth 6 -Compress))
+    $rf = [System.IO.File]::Open($Result, 'CreateNew', 'Write', 'None')
+    try { $rf.Write($rb, 0, $rb.Length) } finally { $rf.Dispose() }
   }
   Note ("install-deps done: {0} ({1} problem(s))" -f $(if ($report.ok) { 'ready' } else { 'partial' }), $failed.Count)
   if ($report.ok) { exit 0 } else { exit 2 }
