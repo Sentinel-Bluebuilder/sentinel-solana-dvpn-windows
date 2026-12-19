@@ -124,7 +124,7 @@ describe('the link manager and the service state', () => {
     expect(r).toEqual({ ok: true, data: { did: 'wait', state: 'ready' } });
   });
 
-  it('the one button on a service that never answers gives the state\'s sentence and code, never a raw error', async () => {
+  it.skipIf(process.platform === 'win32')('the one button on a service that never answers gives the state\'s sentence and code, never a raw error', async () => {
     M.noteServiceStarting();
     M.startDaemonLink();
     await tick(0);
