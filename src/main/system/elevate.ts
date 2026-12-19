@@ -29,6 +29,17 @@ function dq(s: string): string {
   return `"${s}"`;
 }
 
+/** The temp folder by its long name. Windows may hand out the short 8.3 form (C:\Users\JOHNSM~1\...), whose `~`
+ *  SAFE_ARG refuses, so every administrator step failed for those accounts (exported for tests). */
+export function longTempDir(dir = os.tmpdir()): string {
+  try {
+    return fs.realpathSync.native(dir);
+  } catch (e) {
+    log.warn(`temp folder long name: ${(e as Error).message}`);
+    return dir;
+  }
+}
+
 /** The elevated process's command line (exported for tests). */
 export function elevatedArgLine(script: string, args: Record<string, string>): string {
   const named = Object.entries(args).map(([k, v]) => {
@@ -121,7 +132,7 @@ export async function settleTimedOut(r: ElevatedResult, timedOut: boolean, verif
 }
 
 export async function runElevated(script: string, args: Record<string, string>, timeoutMs = elevateTimeoutMs(), verify?: () => Promise<ElevatedResult | null>): Promise<ElevatedResult> {
-  const result = path.join(os.tmpdir(), `devnet-dvpn-${randomBytes(6).toString('hex')}.json`);
+  const result = path.join(longTempDir(), `devnet-dvpn-${randomBytes(6).toString('hex')}.json`);
   const line = elevatedArgLine(script, { ...args, Result: result });
   const outer = elevatedOuterCommand(line);
   log.info('elevated step', { script: path.basename(script) });
