@@ -8,16 +8,16 @@ Devnet dVPN is a pure peer-to-peer dVPN app on the Sentinel Solana devnet protoc
 
 Latest release: <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/latest>
 
-Latest release, **v0.3.1** (<https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/tag/v0.3.1>):
+Latest release, **v0.3.2** (<https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/tag/v0.3.2>):
 
 | Platform | File | SHA-256 |
 |---|---|---|
-| Windows 10/11 x64 | `Devnet-dVPN-Setup-0.3.1-x64.exe` | `871aa332ce69b1bc18433720a239ab9c09f46e39c90dbb6fe14954b2eb1c2804` |
+| Windows 10/11 x64 | `Devnet-dVPN-Setup-0.3.2-x64.exe` | `3c0e2170550f848c02c02c36a08530ab14804571054a5be89030f9398970df6f` |
 | Checksums | `SHA256SUMS` | |
 
-The `sentinel-dvpnd` VPN service inside is the same build as in v0.3.0; the security fixes of v0.3.1 are in the app and its setup scripts.
+The `sentinel-dvpnd` VPN service inside is the same build as in v0.3.0; the fixes of v0.3.1 and v0.3.2 are in the app and its setup scripts.
 
-Earlier builds (0.3.0, its release candidates, 0.2.1, 0.2.0, RC1 0.1.0): <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases>
+Earlier builds (0.3.1, 0.3.0, its release candidates, 0.2.1, 0.2.0, RC1 0.1.0): <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases>
 
 ## Languages (0.3.0 RC4)
 
@@ -30,7 +30,7 @@ RC4 also carries every fix of RC3.1: a second wallet on the same device no longe
 ## Status: devnet, unsigned
 
 - Runs on the **Sentinel Solana devnet** only. Devnet tokens have no value; do not use a wallet that holds real funds.
-- The latest release is **0.3.1**. Its VPN service is the Sentinel Solana fork cut `final6.14` (`0d8410f`, based on upstream `cb33092e` of [sentinel-official/sentinel-solana](https://github.com/sentinel-official/sentinel-solana)).
+- The latest release is **0.3.2**. Its VPN service is the Sentinel Solana fork cut `final6.14` (`0d8410f`, based on upstream `cb33092e` of [sentinel-official/sentinel-solana](https://github.com/sentinel-official/sentinel-solana)).
 - Builds are **not code-signed by a publisher** (see the platform note below), so the OS will warn on first run. Verify the download against `SHA256SUMS` first.
 
 ## Verify a download
@@ -71,7 +71,7 @@ Run the installer, start **Devnet dVPN**, and follow the first-run setup (it cre
 
 ### From the command line (scripts, SSH, AI agents)
 
-Use **v0.3.1** (x64 only; there is no ARM64 build of it yet). The older v0.2.1 cannot make a
+Use **v0.3.2** (x64 only; there is no ARM64 build of it yet). The older v0.2.1 cannot make a
 key file, which you need over SSH: Windows cannot unlock a stored wallet there.
 
 Run everything in an **elevated** PowerShell (an elevated terminal, or SSH as an administrator).
@@ -79,8 +79,8 @@ The installer and `daemon install` change the whole machine. From a normal shell
 prompt that a script cannot answer, and with no desktop session they fail.
 
 ```powershell
-$u = 'https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/download/v0.3.1'
-$f = 'Devnet-dVPN-Setup-0.3.1-x64.exe'
+$u = 'https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/download/v0.3.2'
+$f = 'Devnet-dVPN-Setup-0.3.2-x64.exe'
 curl.exe -fsSLo $f "$u/$f"                     # curl.exe, not curl (an alias in older PowerShell)
 curl.exe -fsSLo SHA256SUMS "$u/SHA256SUMS"
 $h = ((Select-String -Path .\SHA256SUMS -SimpleMatch " $f").Line -split '\s+')[0]       # the line for this file
@@ -105,7 +105,7 @@ another way in, such as the cloud console.
 
 ## Build from source
 
-Source: this repository is the source of v0.3.1: the source of v0.3.0 plus the security fixes listed in [CHANGELOG.md](CHANGELOG.md). The packages were built from it by the `ci` workflow in this repository. Comments, test titles and docs have internal project labels replaced.
+Source: this repository is the source of v0.3.2: the source of v0.3.0 plus the fixes listed in [CHANGELOG.md](CHANGELOG.md). The packages were built from it by the `ci` workflow in this repository. Comments, test titles and docs have internal project labels replaced.
 
 ```bash
 npm ci
