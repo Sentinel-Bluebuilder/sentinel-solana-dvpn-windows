@@ -132,6 +132,7 @@ Var ddvPsPathIn
   File "/oname=$PLUGINSDIR\assert-app-folder.ps1" "${PROJECT_DIR}\resources\scripts\assert-app-folder.ps1"
   File "/oname=$PLUGINSDIR\setup-daemon.ps1" "${PROJECT_DIR}\resources\scripts\setup-daemon.ps1"
   File "/oname=$PLUGINSDIR\staging-guard.ps1" "${PROJECT_DIR}\resources\scripts\staging-guard.ps1"
+  File "/oname=$PLUGINSDIR\guard-service-home.ps1" "${PROJECT_DIR}\resources\scripts\guard-service-home.ps1"
   nsExec::ExecToStack '"$ddvPs" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\guard-app-folder.ps1" -Dir "${DIR}" -ProgramFiles64 "$PROGRAMFILES64" -ProgramFiles32 "$PROGRAMFILES" ${MODE}'
   Pop $0
   Pop $1
@@ -312,6 +313,7 @@ Var ddvPsPathIn
   CopyFiles /SILENT "$INSTDIR\resources\resources\scripts\assert-app-folder.ps1" "$PLUGINSDIR"
   CopyFiles /SILENT "$INSTDIR\resources\resources\scripts\setup-daemon.ps1" "$PLUGINSDIR"
   CopyFiles /SILENT "$INSTDIR\resources\resources\scripts\staging-guard.ps1" "$PLUGINSDIR"
+  CopyFiles /SILENT "$INSTDIR\resources\resources\scripts\guard-service-home.ps1" "$PLUGINSDIR"
   nsExec::ExecToLog '"$ddvPs" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\assert-app-folder.ps1" -Dir "$INSTDIR"'
   Pop $0
   ${If} $0 != "0"
@@ -338,7 +340,20 @@ Var ddvPsPathIn
   ; An update from a pre-cb33 version: move its service home (%ProgramData%\dvpnd\client) to the cb33
   ; instance (%ProgramData%\sentinel-dvpn\c0) with the same device key and settings, removing the old
   ; "dvpnd" service with its own binary first. No-op on a fresh install or when already moved.
+  ; ProgramData lets any user make folders: the new home must be ours, and the old one an administrator's, before
+  ; `daemon migrate` copies a key and settings into the service (guard-service-home.ps1).
+  StrCpy $1 "skip"
   ${If} ${FileExists} "$5\dvpnd\client\config.toml"
+  ${OrIf} ${FileExists} "$5\sentinel-dvpn\c0\config.toml"
+    nsExec::ExecToLog '"$ddvPs" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\resources\scripts\guard-service-home.ps1" -ServiceHome "$5\sentinel-dvpn\c0" -Legacy "$5\dvpnd\client"'
+    Pop $1
+    DetailPrint "VPN service home check finished (exit $1)"
+  ${EndIf}
+  ${If} $1 == "2"
+    MessageBox MB_OK|MB_ICONEXCLAMATION "The VPN service was not updated: its folder $5\sentinel-dvpn\c0 can be changed by a user who is not an administrator.$\r$\n$\r$\nMove that folder away as an administrator, then open Devnet dVPN and set up this device again." /SD IDOK
+  ${EndIf}
+  ${If} $1 == "0"
+  ${AndIf} ${FileExists} "$5\dvpnd\client\config.toml"
     DetailPrint "Moving the VPN service to its new home..."
     nsExec::ExecToLog '"$SYSDIR\cmd.exe" /c ""$INSTDIR\bin\devnet-dvpn.cmd" daemon migrate --yes --legacy-dvpnd "$PLUGINSDIR\legacy-dvpnd.exe""'
     Pop $0
@@ -349,6 +364,7 @@ Var ddvPsPathIn
   ; user the pipe group, set the service's own PATH, and start it. setup-daemon.ps1 is idempotent.
   ; Fresh install: nothing yet, the app runs setup after device setup.
   ${If} ${FileExists} "$5\sentinel-dvpn\c0\config.toml"
+  ${AndIf} $1 != "2"
     DetailPrint "Updating the VPN service..."
     nsExec::ExecToLog '"$ddvPs" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$INSTDIR\resources\resources\scripts\setup-daemon.ps1" -Dvpnd "$INSTDIR\resources\resources\bin\sentinel-dvpnd.exe" -DaemonHome "$5\sentinel-dvpn\c0" -Result "$PLUGINSDIR\setup-daemon.json" -BinRoot "$INSTDIR\resources\resources\bin"'
     Pop $0

@@ -9,6 +9,7 @@ import os from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { log } from '../logger';
 import { tr } from '../../shared/i18n';
+import { winTool } from '../../shared/win-tool';
 
 // ( ) allowed for "C:\Program Files (x86)\…" (W-ARM-INST-X86: older ARM64 installs live there).
 // Safe: the line sits in a single-quoted PowerShell string and -File passes args literally;
@@ -46,12 +47,14 @@ export function elevatedArgLine(script: string, args: Record<string, string>): s
 export function elevatedOuterCommand(line: string): string {
   return [
     `$a = '${line}'`,
+    // Full path: Start-Process by bare name looks in the current folder first.
+    '$ps = Join-Path $PSHOME \'powershell.exe\'',
     '$admin = (New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)',
     // ONE element: joined with '; ', a separate 'else' became an unknown command, so a user who was
     // not already admin never got the UAC prompt (owner's laptop 2026-11-11: "'else' is not recognized").
     // WIN-W4 (the agent tools rc.9): with no desktop (a standard user over SSH, a task) RunAs throws at once and no prompt shows;
     // it says so on stderr (runas-failed, exit 87) so the caller does not report a declined prompt.
-    "if ($admin) { $p = Start-Process -FilePath powershell.exe -WindowStyle Hidden -Wait -PassThru -ArgumentList $a } else { try { $p = Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $a } catch { [Console]::Error.WriteLine('runas-failed: ' + $_.Exception.Message); exit 87 } }",
+    "if ($admin) { $p = Start-Process -FilePath $ps -WindowStyle Hidden -Wait -PassThru -ArgumentList $a } else { try { $p = Start-Process -FilePath $ps -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $a } catch { [Console]::Error.WriteLine('runas-failed: ' + $_.Exception.Message); exit 87 } }",
     'exit $p.ExitCode',
   ].join('; ');
 }
@@ -130,7 +133,7 @@ export async function runElevated(script: string, args: Record<string, string>, 
   let timedOut = false;
   let errText = '';
   await new Promise<void>((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', outer], { timeout: timeoutMs, windowsHide: true, env }, (err, _stdout, stderr) => {
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', outer], { timeout: timeoutMs, windowsHide: true, env }, (err, _stdout, stderr) => {
       if (err) {
         timedOut = Boolean((err as { killed?: boolean }).killed);
         errText = String(stderr);

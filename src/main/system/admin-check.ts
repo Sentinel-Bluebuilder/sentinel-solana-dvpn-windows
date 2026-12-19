@@ -4,9 +4,10 @@
 // while the token is filtered by UAC, and not at all for a standard user. Other systems: null (not checked here).
 import { execFileSync } from 'node:child_process';
 import { log } from '../logger';
+import { winTool } from '../../shared/win-tool';
 
 export type GroupsRunner = () => string;
-const whoamiGroups: GroupsRunner = () => execFileSync('whoami', ['/groups', '/fo', 'csv', '/nh'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+const whoamiGroups: GroupsRunner = () => execFileSync(winTool('whoami'), ['/groups', '/fo', 'csv', '/nh'], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
 
 /** true / false on Windows; null when not Windows or when it could not be read (the caller goes on: fail-open). */
 export function isAdminAccount(platform: string = process.platform, run: GroupsRunner = whoamiGroups): boolean | null {

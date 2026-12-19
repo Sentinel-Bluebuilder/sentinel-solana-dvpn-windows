@@ -23,6 +23,7 @@ import {
 import { carrySettingsInto, patchToml, readToml, renderServiceConfig, TUN_SERVICES } from '../../core/daemon/config';
 import { CONFIG_FILE, daemonBinaryName, doctorArgs, initArgs, instanceDir, keyListArgs, legacyHome, operatorKey, serviceName } from '../../core/daemon/layout';
 import { tr } from '../../shared/i18n';
+import { winTool } from '../../shared/win-tool';
 
 // cb33 layout (layout.ts): the client instance c0 in %ProgramData%\sentinel-dvpn\c0, service sentinel-dvpnd$c0.
 export const DEFAULT_DAEMON_HOME = process.env.DVPN_DAEMON_HOME || instanceDir('win32', undefined, process.env.ProgramData || 'C:\\ProgramData');
@@ -124,7 +125,7 @@ async function refreshOsState(): Promise<void> {
   osBusy = true;
   try {
     const out = await new Promise<string>((resolve) => {
-      execFile('sc.exe', ['query', DAEMON_SERVICE], { timeout: 10_000, windowsHide: true }, (_err, stdout) => resolve(String(stdout)));
+      execFile(winTool('sc.exe'), ['query', DAEMON_SERVICE], { timeout: 10_000, windowsHide: true }, (_err, stdout) => resolve(String(stdout)));
     });
     osState = parseScQuery(out);
   } finally {
@@ -770,7 +771,7 @@ export function scQueryRunning(stdout: string): boolean {
 
 function serviceRunning(service: string): Promise<boolean> {
   return new Promise((resolve) => {
-    execFile('sc.exe', ['query', service], { timeout: 10_000, windowsHide: true }, (_err, stdout) => resolve(scQueryRunning(String(stdout))));
+    execFile(winTool('sc.exe'), ['query', service], { timeout: 10_000, windowsHide: true }, (_err, stdout) => resolve(scQueryRunning(String(stdout))));
   });
 }
 
@@ -884,7 +885,7 @@ export function startServiceIfStopped(service = DAEMON_SERVICE): Promise<'runnin
   // claim the service is missing (that copy says to reinstall). Ports query systemd/launchd here.
   if (process.platform !== 'win32') return Promise.resolve('failed');
   const sc = (args: string[]) => new Promise<{ code: number; out: string }>((resolve) => {
-    execFile('sc.exe', args, { timeout: 20_000, windowsHide: true }, (err, stdout) => {
+    execFile(winTool('sc.exe'), args, { timeout: 20_000, windowsHide: true }, (err, stdout) => {
       resolve({ code: err ? Number((err as NodeJS.ErrnoException & { code?: unknown }).code) || 1 : 0, out: String(stdout) });
     });
   });

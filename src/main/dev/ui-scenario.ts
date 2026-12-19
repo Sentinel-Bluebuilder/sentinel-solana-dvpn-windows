@@ -43,6 +43,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserWindow } from 'electron';
+import { winTool } from '../../shared/win-tool';
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -63,7 +64,7 @@ function runCli(args: string[], ms = 240_000): Promise<{ code: number; out: stri
 
 function run(file: string, args: string[], ms = 20_000): Promise<string> {
   return new Promise((resolve) => {
-    execFile(file, args, { timeout: ms, windowsHide: true }, (err, stdout) => resolve(err && !stdout ? '' : String(stdout).trim()));
+    execFile(winTool(file), args, { timeout: ms, windowsHide: true }, (err, stdout) => resolve(err && !stdout ? '' : String(stdout).trim()));
   });
 }
 const curl = (extra: string[] = []): Promise<string> => run('curl.exe', ['-s', '-m', '12', ...extra, 'https://api.ipify.org']);
@@ -76,7 +77,7 @@ const browserProcs = (): Promise<string> => run('powershell.exe', ['-NoProfile',
 function killProfileBrowsers(profile: string): Promise<void> {
   const ps = "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:DDV_EDGE_PROFILE) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }";
   return new Promise((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-Command', ps], { timeout: 20_000, windowsHide: true, env: { ...process.env, DDV_EDGE_PROFILE: profile } }, (err) => {
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-Command', ps], { timeout: 20_000, windowsHide: true, env: { ...process.env, DDV_EDGE_PROFILE: profile } }, (err) => {
       if (err) console.warn(`[ui-scenario] stopping Edge for ${profile}: ${err.message}`);
       resolve();
     });

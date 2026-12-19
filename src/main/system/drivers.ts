@@ -11,6 +11,7 @@ import { log } from '../logger';
 import { runElevated } from './elevate';
 import { resourcesDir, scriptPath } from '../daemon/manager';
 import { tr } from '../../shared/i18n';
+import { winTool } from '../../shared/win-tool';
 
 export type DriverStatus = 'present' | 'installed' | 'upgraded' | 'missing' | 'failed' | 'incompatible';
 export interface DriverRow { name: string; wanted: string; found: string; status: DriverStatus; detail: string }
@@ -73,7 +74,7 @@ function checkLive(): Promise<DriverReport> {
   const env = { ...process.env };
   delete env.PSModulePath; // a PowerShell 7 parent breaks 5.1's module autoload (elevate.ts)
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('install-deps.ps1'), '-DepsDir', depsDir(), '-OutDir', out, '-CheckOnly'],
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('install-deps.ps1'), '-DepsDir', depsDir(), '-OutDir', out, '-CheckOnly'],
       { timeout: driverCheckTimeoutMs(), windowsHide: true, env }, (err) => {
         // Exit 2 = "something missing": the report is still written and is the answer.
         const file = path.join(out, 'install-deps.json');

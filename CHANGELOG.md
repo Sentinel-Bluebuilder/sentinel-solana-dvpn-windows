@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 - security fixes (2026-12-19)
+
+- Another program on the computer can no longer stand in for a Windows tool while a wallet is created, read or checked: every tool is started by its full path.
+- A new key file is created locked to your account, SYSTEM and Administrators. Before, it was locked just after it was created.
+- Service setup refuses a service folder that another user planted or owns, and links in its place.
+- Connect on launch only picks servers in the cheapest price band. Favourites are still your choice.
+- Commands that show or change secrets stay blocked in the in-app command line when flags come first.
+- Text in exported history can no longer run as a spreadsheet formula.
+- Electron 39.8.10 and patched libraries.
+- The `sentinel-dvpnd` daemon is the same build as in v0.3.0.
+
 ## 0.2.1 - patch release (2026-11-09)
 
 - Running `daemon install --yes` again (reinstall or repair) no longer fails with "System error 1378" when your user is already in the `sentinel-dvpn` group: Windows PowerShell 5.1 turned `net.exe`'s "already a member" line into a fatal error before the script could check for it.

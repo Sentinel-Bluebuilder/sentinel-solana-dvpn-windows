@@ -6,6 +6,7 @@
 // one of the VPN's DNS servers still set on a live, non-VPN adapter.
 import { execFile } from 'node:child_process';
 import { log } from '../logger';
+import { winTool } from '../../shared/win-tool';
 
 export interface AdapterDns { alias: string; servers: string[] }
 
@@ -30,7 +31,7 @@ function adapterDns(): Promise<AdapterDns[]> {
   const env = { ...process.env };
   delete env.PSModulePath; // a PowerShell 7 parent breaks 5.1's module autoload
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { timeout: 15_000, windowsHide: true, env }, (err, stdout) => {
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', cmd], { timeout: 15_000, windowsHide: true, env }, (err, stdout) => {
       if (err) { reject(err); return; }
       try { resolve(parseAdapterDns(String(stdout).trim())); } catch (parseErr) { reject(parseErr); }
     });
@@ -79,7 +80,7 @@ export const resetFlushState = (): void => { flushNotAllowed = false; };
 
 export function flushDnsCache(): void {
   if (process.platform !== 'win32' || flushNotAllowed) return;
-  execFile('ipconfig.exe', ['/flushdns'], { timeout: 10_000, windowsHide: true }, (err, stdout, stderr) => {
+  execFile(winTool('ipconfig.exe'), ['/flushdns'], { timeout: 10_000, windowsHide: true }, (err, stdout, stderr) => {
     if (!err) return;
     const f = flushFailure(err, stdout, stderr);
     if (flushNeedsAdmin(f)) {

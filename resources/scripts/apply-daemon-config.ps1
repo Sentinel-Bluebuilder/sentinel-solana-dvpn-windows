@@ -17,6 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # rc9-c D1-D3 (staging-guard.ps1): the staged folder is checked and read once into an admin-only snapshot.
 . (Join-Path $PSScriptRoot 'staging-guard.ps1')
+. (Join-Path $PSScriptRoot 'guard-service-home.ps1')
 $snap = ''
 
 function Write-Result([string]$status, [string]$detail) {
@@ -47,6 +48,8 @@ try {
   # below read the snapshot (the user owns the staged folder for the whole 30 s service stop).
   # rc9-c D5: only this app's service (the grant-pipe.ps1 check).
   if ($Service -notmatch '^sentinel-dvpnd\$([a-z0-9]+)$') { throw "unexpected service name $Service" }
+  if ($DaemonHome.TrimEnd('\') -ne (Join-Path $env:ProgramData "sentinel-dvpn\$($Matches[1])")) { throw "unexpected service home $DaemonHome" }
+  Protect-ServiceHome $DaemonHome
   $Staged = Assert-StagingPath $Staged @('staged')
   $snap = New-StagingSnapshotDir
   foreach ($n in @('config.toml', 'v2ray.config.toml', 'xray.config.toml')) {

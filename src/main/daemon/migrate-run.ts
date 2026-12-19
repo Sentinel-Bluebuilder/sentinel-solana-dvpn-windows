@@ -10,6 +10,7 @@ import { readToml, renderServiceConfig, TUN_SERVICES } from '../../core/daemon/c
 import { CONFIG_FILE, legacyHome } from '../../core/daemon/layout';
 import { scErrorCode } from '../../core/daemon/service-state';
 import { migratedConfig, planHomeMigration, type HomeView, type MigrationPlan } from '../../core/daemon/migrate-home';
+import { winTool } from '../../shared/win-tool';
 
 export interface MigrateIo {
   view: HomeView;
@@ -106,7 +107,7 @@ function realIo(): MigrateIo {
     writeFile: (f, t) => fs.writeFileSync(f, t, 'utf8'),
     exists: (f) => fs.existsSync(f),
     run: (exe, args) => new Promise((resolve) => {
-      execFile(exe, args, { timeout: 120_000, windowsHide: true }, (err, stdout, stderr) => {
+      execFile(winTool(exe), args, { timeout: 120_000, windowsHide: true }, (err, stdout, stderr) => {
         const code = err ? (typeof (err as NodeJS.ErrnoException & { code?: unknown }).code === 'number' ? Number((err as { code: number }).code) : 1) : 0;
         resolve({ code, out: `${String(stdout)}${String(stderr)}` });
       });

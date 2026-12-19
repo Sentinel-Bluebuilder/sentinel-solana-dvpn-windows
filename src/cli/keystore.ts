@@ -10,7 +10,7 @@ import os from 'node:os';
 /** KWIN-SID (the agent tools rc9-c, Windows testing w11 live): this account's SID from `whoami /user /fo csv /nh` ("pc\\name","S-1-5-21-..."),
  *  read once; null when whoami fails or prints no SID. The runner is injected in tests. */
 let sidRead: string | null | undefined;
-export function windowsSid(run: () => string = () => execFileSync('whoami', ['/user', '/fo', 'csv', '/nh'], { encoding: 'utf8', windowsHide: true, timeout: 5000 })): string | null {
+export function windowsSid(run: () => string = () => execFileSync(winTool('whoami'), ['/user', '/fo', 'csv', '/nh'], { encoding: 'utf8', windowsHide: true, timeout: 5000 })): string | null {
   if (sidRead !== undefined) return sidRead;
   try {
     sidRead = /"(S-1-[0-9-]+)"/.exec(run())?.[1] ?? null;
@@ -35,6 +35,7 @@ import type { Keypair } from '@solana/web3.js';
 import { keypairFromInput, keypairToJson } from '../core/wallet/keys';
 import type { KeyStore } from '../main/host';
 import { log } from '../main/logger';
+import { winTool } from '../shared/win-tool';
 
 function dpapi(mode: 'protect' | 'unprotect', b64: string): string {
   const op = mode === 'protect' ? 'Protect' : 'Unprotect';
@@ -42,7 +43,7 @@ function dpapi(mode: 'protect' | 'unprotect', b64: string): string {
   try {
     // stderr piped, not inherited: by default execFileSync also copies it to our console, so the
     // raw "Exception calling Protect" printed above the plain message (cli191 ddv-win-2).
-    return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { input: b64, encoding: 'utf8', windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+    return execFileSync(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', script], { input: b64, encoding: 'utf8', windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }).trim();
   } catch (err) {
     // A logon without a password (SSH key login, some service accounts) has no DPAPI user
     // key: Windows answers "Access is denied" (clean-VM run 2026-10-20).
@@ -119,7 +120,7 @@ export const keyfileModeNext = (file: string, platform: string = process.platfor
 
 /** K-WIN (the agent tools rc.9): reads a file's ACL on Windows. Injected in tests. */
 export type AclRunner = (file: string) => string;
-const icacls: AclRunner = (file) => execFileSync('icacls', [file], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+const icacls: AclRunner = (file) => execFileSync(winTool('icacls'), [file], { encoding: 'utf8', windowsHide: true, timeout: 5000 });
 // The groups every local account is in (names, or the bare SIDs icacls prints when it cannot resolve them): an allow
 // ACE for one of them lets other users read the wallet key. The first ACE sits on the line with the file path.
 const OPEN_ACE = /(?:^|\s)(BUILTIN\\Users|Everyone|NT AUTHORITY\\Authenticated Users|\*?S-1-5-32-545|\*?S-1-1-0|\*?S-1-5-11):((?:\([^)]*\))+)/gi;

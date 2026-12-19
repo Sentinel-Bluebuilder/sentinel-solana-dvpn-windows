@@ -8,6 +8,7 @@ import { log } from '../logger';
 import { runElevated } from './elevate';
 import { scriptPath } from '../daemon/manager';
 import { tr } from '../../shared/i18n';
+import { winTool } from '../../shared/win-tool';
 
 const OURS = /^(WireGuardTunnel|AmneziaWGTunnel)\$dvpn-/i;
 
@@ -25,7 +26,7 @@ export function parseTunnelServices(scOutput: string): string[] {
 export function runningTunnelServices(): Promise<string[]> {
   if (process.platform !== 'win32') return Promise.resolve([]);
   return new Promise((resolve) => {
-    execFile('sc.exe', ['query', 'state=', 'all'], { timeout: 15_000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+    execFile(winTool('sc.exe'), ['query', 'state=', 'all'], { timeout: 15_000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
       if (err && !stdout) { log.warn('sc query failed; cannot look for leftover tunnels', { err: err.message }); resolve([]); return; }
       resolve(parseTunnelServices(String(stdout)));
     });
@@ -68,7 +69,7 @@ export function parseOpenvpnRunning(csv: string): boolean {
 export function openvpnRunning(): Promise<boolean> {
   if (process.platform !== 'win32') return Promise.resolve(false);
   return new Promise((resolve) => {
-    execFile('tasklist.exe', ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq openvpn.exe'], { timeout: 15_000, windowsHide: true }, (err, stdout) => {
+    execFile(winTool('tasklist.exe'), ['/FO', 'CSV', '/NH', '/FI', 'IMAGENAME eq openvpn.exe'], { timeout: 15_000, windowsHide: true }, (err, stdout) => {
       if (err && !stdout) { log.warn('tasklist failed; cannot look for a leftover OpenVPN', { err: err.message }); resolve(false); return; }
       resolve(parseOpenvpnRunning(String(stdout)));
     });
@@ -79,7 +80,7 @@ export function openvpnRunning(): Promise<boolean> {
 export function runningProtocolProcesses(): Promise<string[]> {
   if (process.platform !== 'win32') return Promise.resolve([]);
   return new Promise((resolve) => {
-    execFile('tasklist.exe', ['/FO', 'CSV', '/NH'], { timeout: 15_000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+    execFile(winTool('tasklist.exe'), ['/FO', 'CSV', '/NH'], { timeout: 15_000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
       if (err && !stdout) { log.warn('tasklist failed; cannot look for orphaned protocol processes', { err: err.message }); resolve([]); return; }
       resolve(parseOrphanProcesses(String(stdout)));
     });
@@ -119,7 +120,7 @@ const RIVAL_PS = [
 export function rivalVpns(): Promise<string[]> {
   if (process.platform !== 'win32') return Promise.resolve([]);
   return new Promise((resolve) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', RIVAL_PS], { timeout: 20_000, windowsHide: true }, (err, stdout) => {
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', RIVAL_PS], { timeout: 20_000, windowsHide: true }, (err, stdout) => {
       if (err && !stdout) { log.warn('route query failed; cannot look for another VPN', { err: err.message }); resolve([]); return; }
       resolve(parseRivalRoutes(String(stdout)));
     });

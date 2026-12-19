@@ -1,0 +1,111 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+env:
+  NO_COLOR: '1'
+jobs:
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        if: matrix.shard == 1
+        run: npm run -s typecheck
+      - name: Unit tests
+        run: npx vitest run tests/unit tests/platform --shard=${{ matrix.shard }}/3
+
+  service-folder:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Folder attacks from a second, standard account (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Install-Module Pester -MinimumVersion 5.5 -MaximumVersion 5.99 -Force -SkipPublisherCheck -Scope CurrentUser
+          Import-Module Pester -MinimumVersion 5.5
+          $c = New-PesterConfiguration
+          $c.Run.Path = 'resources/scripts'; $c.Run.PassThru = $true; $c.Output.Verbosity = 'Detailed'
+          $r = Invoke-Pester -Configuration $c
+          if ($r.FailedCount -or -not $r.PassedCount) { exit 1 }
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: The pinned daemon, from the published v0.3.0 installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.0 -R Sentinel-Bluebuilder/sentinel-solana-dvpn-windows -p '*.exe' -p SHA256SUMS -D /tmp/rel
+          cd /tmp/rel && sha256sum -c SHA256SUMS --ignore-missing
+          7z x -y -ox *.exe >/dev/null && 7z x -y -oapp 'x/$PLUGINSDIR/app-64.7z' >/dev/null
+          cd "$GITHUB_WORKSPACE" && mkdir -p resources/bin
+          for f in sentinel-dvpnd.exe pipe-bridge.exe; do cp "$(find /tmp/rel/app -name $f | head -1)" resources/bin/; done
+          sha256sum resources/bin/*.exe
+      - name: Installer
+        run: node scripts/release-win.mjs --arch x64 --skip-tests
+      - name: Checksums
+        run: cd dist && sha256sum *.exe | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS
+
+  upgrade:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: new
+      - name: Install v0.3.0, then this build over it
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.0 -R Sentinel-Bluebuilder/sentinel-solana-dvpn-windows -p '*.exe' -D old
+          foreach ($d in 'old', 'new') {
+            $exe = (Get-ChildItem $d -Filter *.exe | Select-Object -First 1).FullName
+            $p = Start-Process $exe -ArgumentList '/S' -Wait -PassThru
+            "$d installer exit $($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { exit 1 }
+            $cmd = Get-ChildItem 'C:\Program Files\Devnet dVPN' -Recurse -Filter devnet-dvpn.cmd | Select-Object -First 1
+            & $cmd.FullName version --json
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          Get-Service 'sentinel-dvpnd*' | Format-Table -AutoSize | Out-String
+          icacls "$env:ProgramData\sentinel-dvpn"

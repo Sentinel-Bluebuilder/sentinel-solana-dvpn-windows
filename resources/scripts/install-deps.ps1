@@ -21,13 +21,26 @@ $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machi
 Import-Module Microsoft.PowerShell.Security -ErrorAction Stop
 
 $outDir = $OutDir
-New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+$outNote = ''
+if ($CheckOnly) {
+  New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+} else {
+  # Elevated: never write into a folder a standard user made first. The drivers still install; only the log moves.
+  . (Join-Path $PSScriptRoot 'guard-service-home.ps1')
+  try { Protect-AdminDir $outDir } catch {
+    $outNote = "$($_.Exception.Message) This run's log is here instead."
+    $outDir = Join-Path $env:SystemRoot ('Temp\devnet-dvpn-deps-' + [guid]::NewGuid().ToString('N'))
+    Protect-AdminDir $outDir
+  }
+  foreach ($f in @(Get-ChildItem -LiteralPath $outDir -Force)) { if (-not $f.PSIsContainer) { Clear-UntrustedFile $f.FullName } }
+}
 $log = Join-Path $outDir 'install-deps.log'
 function Note([string]$m) {
   $line = '{0} {1}' -f (Get-Date).ToString('o'), $m
   [System.IO.File]::AppendAllText($log, "$line`r`n", (New-Object System.Text.UTF8Encoding($false)))
   Write-Output $m
 }
+if ($outNote) { Note $outNote }
 
 # dvpnd resolves the tunnel helper by BARE name ("wireguard"/"amneziawg") via LookPath on the service's PATH
 # (go-sdk wgcore tunnelBinary()), for every protocol (it uses WireGuard to stand up the TUN device + kill-switch

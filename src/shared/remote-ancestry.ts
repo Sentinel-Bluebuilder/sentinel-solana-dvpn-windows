@@ -10,6 +10,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { winTool } from './win-tool';
 
 export type ProcInfo = { ppid: number; name: string };
 export interface AncestryDeps {
@@ -49,7 +50,7 @@ function darwinProc(pid: number): ProcInfo | null {
 function win32Table(): ((pid: number) => ProcInfo | null) | null {
   let out: string;
   try {
-    out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    out = execFileSync(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command',
       'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.Name)" }'],
     { encoding: 'utf8', timeout: 15_000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch (err) {

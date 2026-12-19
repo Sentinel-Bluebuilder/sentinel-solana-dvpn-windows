@@ -8,8 +8,8 @@ import { elevatedOuterCommand, runasFailure, noResultOutcome } from '../../../sr
 describe('WIN-W4: the RunAs branch reports its own failure', () => {
   it('the RunAs branch is caught, prints runas-failed on stderr and exits 87; the admin branch is unchanged', () => {
     const c = elevatedOuterCommand('-NoProfile -File "C:/x.ps1"');
-    expect(c).toContain("else { try { $p = Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $a } catch { [Console]::Error.WriteLine('runas-failed: ' + $_.Exception.Message); exit 87 } }");
-    expect(c).toContain('if ($admin) { $p = Start-Process -FilePath powershell.exe -WindowStyle Hidden -Wait -PassThru -ArgumentList $a }');
+    expect(c).toContain("else { try { $p = Start-Process -FilePath $ps -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList $a } catch { [Console]::Error.WriteLine('runas-failed: ' + $_.Exception.Message); exit 87 } }");
+    expect(c).toContain('if ($admin) { $p = Start-Process -FilePath $ps -WindowStyle Hidden -Wait -PassThru -ArgumentList $a }');
     // still ONE if/else element (the 2026-11-11 'else' bug)
     expect(c.split('; ').filter((s) => s.startsWith('else'))).toEqual([]);
   });

@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { log } from '../logger';
 import { scriptPath } from '../daemon/manager';
 import { mergeApps, type AppEntry, type RawProcess, type RawShortcut } from '../../core/split/apps';
+import { winTool } from '../../shared/win-tool';
 
 /** The split-tunnel file picker for this OS (shared ipc APPS_PICK). */
 export const APP_PICK_DIALOG = { filters: [{ name: 'Programs', extensions: ['exe'] }] };
@@ -31,7 +32,7 @@ function runScript(): Promise<string> {
   const env = { ...process.env };
   delete env.PSModulePath; // a PowerShell 7 parent breaks 5.1's module autoload (elevate.ts)
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('list-apps.ps1')],
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('list-apps.ps1')],
       { timeout: 45_000, windowsHide: true, env, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
         if (err && !stdout) reject(new Error(`app list failed: ${err.message.slice(0, 200)}`));
         else resolve(String(stdout));

@@ -15,6 +15,7 @@ import { redact, redactUrls, log } from '../logger';
 import { getHost } from '../host';
 import { openTerminal } from '../system/cli-shell';
 import { tr } from '../../shared/i18n';
+import { winTool } from '../../shared/win-tool';
 
 export interface CliRun { ok: boolean; text: string; needsConfirm?: boolean; code?: number }
 
@@ -48,7 +49,8 @@ export async function runCliLine(line: string): Promise<CliRun> {
   const cmd = COMMANDS[words[0]];
   if (!cmd) return { ok: false, text: tr('Unknown command "{words}". Type help.', { words: words[0] }), code: 3 };
   const args = parseArgs(words);
-  const entry = entryFor(words.join(' '));
+  // Both readings: the words as typed, and the command that runs once flags are taken out (`wallet -y create`).
+  const entry = [entryFor(words.join(' ')), entryFor(args._.join(' '))].find((e) => e?.appBlocked);
   if (entry?.appBlocked) return { ok: false, text: tr('Not available in the app terminal: {appBlocked}', { appBlocked: entry.appBlocked }), code: 3 };
   if (args.flags.follow) return { ok: false, text: tr('Not available in the app terminal: --follow (the Connect screen shows live usage).'), code: 3 };
   if (busy) return { ok: false, text: tr('Another command is still running.'), code: 1 };
@@ -86,8 +88,8 @@ export async function runCliLine(line: string): Promise<CliRun> {
 export function powerShellLaunch(script: string): { file: string; args: string[]; options: { detached: true; stdio: 'ignore'; windowsHide: false; windowsVerbatimArguments: true } } {
   const encoded = Buffer.from(script, 'utf16le').toString('base64');
   return {
-    file: 'cmd.exe',
-    args: ['/d', '/s', '/c', `start "Devnet dVPN CLI" powershell.exe -NoExit -NoProfile -EncodedCommand ${encoded}`],
+    file: winTool('cmd.exe'),
+    args: ['/d', '/s', '/c', `start "Devnet dVPN CLI" ${winTool('powershell.exe')} -NoExit -NoProfile -EncodedCommand ${encoded}`],
     options: { detached: true, stdio: 'ignore', windowsHide: false, windowsVerbatimArguments: true },
   };
 }

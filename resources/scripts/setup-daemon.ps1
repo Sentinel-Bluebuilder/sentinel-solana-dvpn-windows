@@ -113,6 +113,9 @@ function Update-ConfigOwner([string]$text, [string]$owner) {
 # rc9-c D1-D3: the staging folder is checked, snapshotted with links refused, and removed safely.
 . (Join-Path $PSScriptRoot 'staging-guard.ps1')
 
+# The service home: nothing is read from or written into a folder a standard user made first.
+. (Join-Path $PSScriptRoot 'guard-service-home.ps1')
+
 # Dot-sourcing (the Pester test) stops here with the functions defined; a real elevated run continues.
 if ($MyInvocation.InvocationName -eq '.') { return }
 
@@ -128,6 +131,7 @@ try {
   if ([System.IO.Path]::GetFileName($Dvpnd) -ne 'sentinel-dvpnd.exe') { throw 'unexpected daemon binary name' }
   $want = Join-Path $env:ProgramData "sentinel-dvpn\$instance"
   if ($DaemonHome.TrimEnd('\') -ne $want) { throw "daemon home must be $want (cb33 grants its pipe group only there)" }
+  Protect-ServiceHome $DaemonHome
   $binDir = Split-Path -Parent $Dvpnd
   Assert-AdminOnlyChain $binDir
   if ($BinRoot) { Assert-AdminOnlyChain $BinRoot }

@@ -6,16 +6,17 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { powerShellLaunch } from '../../src/main/services/cli-exec';
+import { winTool } from '../../src/shared/win-tool';
 
 describe('Open in PowerShell launch (Q0295)', () => {
   const script = `$env:DVPN_DATA_DIR = 'C:\Users\a b\data'; function global:x { a @args 2>&1 | ForEach-Object { "$_" } }`;
   const l = powerShellLaunch(script);
 
   it('cmd gets the command line verbatim, start with an explicit title', () => {
-    expect(l.file).toBe('cmd.exe');
+    expect(l.file).toBe(winTool('cmd.exe'));
     expect(l.options).toEqual({ detached: true, stdio: 'ignore', windowsHide: false, windowsVerbatimArguments: true });
     expect(l.args.slice(0, 3)).toEqual(['/d', '/s', '/c']);
-    expect(l.args[3]).toMatch(/^start "Devnet dVPN CLI" powershell\.exe -NoExit -NoProfile -EncodedCommand [A-Za-z0-9+/=]+$/);
+    expect(l.args[3]).toMatch(/^start "Devnet dVPN CLI" \S*powershell\.exe -NoExit -NoProfile -EncodedCommand [A-Za-z0-9+/=]+$/);
   });
 
   it('the script reaches PowerShell intact and cmd sees none of its characters', () => {

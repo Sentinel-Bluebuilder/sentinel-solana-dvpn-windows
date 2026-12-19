@@ -14,6 +14,7 @@ import { ShownError } from '../../shared/i18n';
 import { patch } from '../app-state';
 import { checkSocks5 } from '../../core/quality/socks-check';
 import { scriptPath } from '../daemon/manager';
+import { winTool } from '../../shared/win-tool';
 
 const BACKUP = 'proxy-backup.json';
 
@@ -30,7 +31,7 @@ export interface ProxyRunner { query(): Promise<ProxyState>; set(s: ProxyState):
 
 function runScript(args: string[]): Promise<ProxyState> {
   return new Promise((resolve, reject) => {
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('sysproxy.ps1'), ...args],
+    execFile(winTool('powershell.exe'), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', scriptPath('sysproxy.ps1'), ...args],
       { windowsHide: true, timeout: 30_000 }, (err, stdout, stderr) => {
         if (err) return reject(new Error(`system proxy helper failed: ${String(stderr).trim().split('\n')[0] || err.message}`));
         try { resolve(parseState(String(stdout))); } catch (e) { reject(e); }
