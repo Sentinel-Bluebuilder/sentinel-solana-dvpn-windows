@@ -7,14 +7,16 @@ import path from 'node:path';
 
 const A = '6uggG5asAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1';
 const B = 'FFKR8amDBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB1';
-const st = vi.hoisted(() => ({ record: null as null | { device: string; home: string; owner: string; at: number }, svcOwner: null as string | null, installs: 0 }));
+const st = vi.hoisted(() => ({ record: null as null | { device: string; home: string; owner: string; at: number }, svcOwner: null as string | null, installs: 0, holds: true, switches: [] as unknown[][] }));
 vi.mock('../../src/main/wallet/vault', async (orig) => ({ ...(await orig<object>()), ownerAddress: () => 'FFKR8amDBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB1' }));
 vi.mock('../../src/main/daemon/manager', async (orig) => ({
   ...(await orig<object>()),
   deviceRecord: () => st.record,
   serviceOwner: () => st.svcOwner,
+  serviceHoldsDevice: async () => st.holds,
   installService: async () => { st.installs += 1; return { ok: true, data: { relogin: false } }; },
 }));
+vi.mock('../../src/main/services/wallet', async (orig) => ({ ...(await orig<object>()), switchWallet: async (...a: unknown[]) => { st.switches.push(a); return null; } }));
 
 const { setHost } = await import('../../src/main/host');
 setHost({ name: 'cli', resourcesDir: '', dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'own-')), keyStore: {} as never, emit: () => undefined });
@@ -32,7 +34,7 @@ async function run(line: string): Promise<Line[]> {
   }
   return out;
 }
-beforeEach(() => { st.record = { device: 'Dev1', home: 'C:\\ProgramData\\sentinel-dvpn\\c0', owner: B, at: 1 }; st.svcOwner = A; st.installs = 0; });
+beforeEach(() => { st.record = { device: 'Dev1', home: 'C:\\ProgramData\\sentinel-dvpn\\c0', owner: B, at: 1 }; st.svcOwner = A; st.installs = 0; st.holds = true; st.switches = []; });
 
 describe('device switch: same device key, the service still runs for the old wallet', () => {
   it('re-points the service (one install), switched:true, never "nothing to switch"', async () => {
@@ -44,6 +46,13 @@ describe('device switch: same device key, the service still runs for the old wal
     const out = await run('device switch');
     expect(st.installs).toBe(0);
     expect(out[0].data).toMatchObject({ needsConfirm: true, serviceOwner: A, owner: B });
+  });
+  it('the service holds another device now (switched from another data folder): a full switch, never a bare re-point', async () => {
+    st.holds = false;
+    const out = await run('device switch --yes');
+    expect(st.installs).toBe(0);
+    expect(st.switches).toEqual([[B, A, '0', true]]);
+    expect(out[0].data).toMatchObject({ switched: true, from: A, owner: B });
   });
   it('negative control: the service already runs for this wallet: nothing to switch', async () => {
     st.svcOwner = B;
