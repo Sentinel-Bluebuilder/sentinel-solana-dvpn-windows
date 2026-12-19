@@ -8,16 +8,16 @@ Devnet dVPN is a pure peer-to-peer dVPN app on the Sentinel Solana devnet protoc
 
 Latest release: <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/latest>
 
-Latest release, **v0.3.0** (<https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/tag/v0.3.0>):
+Latest release, **v0.3.1** (<https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/tag/v0.3.1>):
 
 | Platform | File | SHA-256 |
 |---|---|---|
-| Windows 10/11 x64 | `Devnet-dVPN-Setup-0.3.0-rc.9-x64.exe` | `739faf6280ed34b0eec71b0f25f9e0e873a6d0a41eb04ea994e39785a2bb3bc9` |
+| Windows 10/11 x64 | `Devnet-dVPN-Setup-0.3.1-x64.exe` | `@@SHA@@` |
 | Checksums | `SHA256SUMS` | |
 
-The installer's file name keeps "rc.9" because v0.3.0 is the same build as release candidate 9: the file was not rebuilt or renamed.
+The `sentinel-dvpnd` VPN service inside is the same build as in v0.3.0; the security fixes of v0.3.1 are in the app and its setup scripts.
 
-Earlier builds (0.3.0 release candidates, 0.2.1, 0.2.0, RC1 0.1.0): <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases>
+Earlier builds (0.3.0, its release candidates, 0.2.1, 0.2.0, RC1 0.1.0): <https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases>
 
 ## Languages (0.3.0 RC4)
 
@@ -30,7 +30,7 @@ RC4 also carries every fix of RC3.1: a second wallet on the same device no longe
 ## Status: devnet, unsigned
 
 - Runs on the **Sentinel Solana devnet** only. Devnet tokens have no value; do not use a wallet that holds real funds.
-- The latest release is **0.2.1**, built on the Sentinel Solana fork cut `final6.5` (`90014b2`, based on [sentinel-official/sentinel-solana](https://github.com/sentinel-official/sentinel-solana) `26de5240`). **0.3.0-rc4** is a pre-release candidate for the next version, built on fork cut `final6.14` (`0d8410f`, based on upstream `cb33092e`).
+- The latest release is **0.3.1**. Its VPN service is the Sentinel Solana fork cut `final6.14` (`0d8410f`, based on upstream `cb33092e` of [sentinel-official/sentinel-solana](https://github.com/sentinel-official/sentinel-solana)).
 - Builds are **not code-signed by a publisher** (see the platform note below), so the OS will warn on first run. Verify the download against `SHA256SUMS` first.
 
 ## Verify a download
@@ -71,7 +71,7 @@ Run the installer, start **Devnet dVPN**, and follow the first-run setup (it cre
 
 ### From the command line (scripts, SSH, AI agents)
 
-Use **v0.3.0-rc4** (x64 only; there is no ARM64 build of it yet). The older v0.2.1 cannot make a
+Use **v0.3.1** (x64 only; there is no ARM64 build of it yet). The older v0.2.1 cannot make a
 key file, which you need over SSH: Windows cannot unlock a stored wallet there.
 
 Run everything in an **elevated** PowerShell (an elevated terminal, or SSH as an administrator).
@@ -79,8 +79,8 @@ The installer and `daemon install` change the whole machine. From a normal shell
 prompt that a script cannot answer, and with no desktop session they fail.
 
 ```powershell
-$u = 'https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/download/v0.3.0-rc4'
-$f = 'Devnet-dVPN-Setup-0.3.0-rc.4-x64.exe'
+$u = 'https://github.com/Sentinel-Bluebuilder/sentinel-solana-dvpn-windows/releases/download/v0.3.1'
+$f = 'Devnet-dVPN-Setup-0.3.1-x64.exe'
 curl.exe -fsSLo $f "$u/$f"                     # curl.exe, not curl (an alias in older PowerShell)
 curl.exe -fsSLo SHA256SUMS "$u/SHA256SUMS"
 $h = ((Select-String -Path .\SHA256SUMS -SimpleMatch " $f").Line -split '\s+')[0]       # the line for this file
@@ -105,9 +105,7 @@ another way in, such as the cloud console.
 
 ## Build from source
 
-Source: this tree is the source of v0.3.0, exported from commit 82ef4a4ccb331ada3602dd5674ee66d8936a0f9f (the commit the v0.3.0 installer was built from).
-
-Comments, test titles and docs have internal project and team labels replaced. Besides those, 6 lines differ from commit 82ef4a4c, none of them in the app (`src/`): the GPL written offer in `build/deps.lock.json` names this repository's issue tracker, `scripts/i18n-banned.mjs` (a developer check) no longer defaults to a private file path, and 4 lines of `tests/unit/windows-account.test.ts` use the placeholder account name `user`.
+Source: this repository is the source of v0.3.1: the source of v0.3.0 plus the security fixes listed in [CHANGELOG.md](CHANGELOG.md). The packages were built from it by the `ci` workflow in this repository. Comments, test titles and docs have internal project labels replaced.
 
 ```bash
 npm ci

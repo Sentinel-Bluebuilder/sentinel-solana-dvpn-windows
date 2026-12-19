@@ -12,6 +12,15 @@ vi.mock('../../src/main/store', () => ({ readJson: () => null, writeJson: vi.fn(
 vi.mock('../../src/main/system/elevate', () => ({ runElevated: vi.fn() }));
 vi.mock('../../src/main/host', () => ({ getHost: () => ({ resourcesDir: '/nonexistent' }) }));
 
+// No service table: the real `sc.exe query` answered on Windows whenever it was done ("not installed"), so the
+// result depended on the machine. Here it never answers, which is what the other systems see.
+vi.mock('node:child_process', async (orig) => {
+  const real = await orig<typeof import('node:child_process')>();
+  const execFile = (file: string, args: string[], opts: object, cb: (e: Error | null, out: string, err: string) => void): unknown =>
+    (/sc\.exe$/i.test(file) ? undefined : real.execFile(file, args, opts, cb as never));
+  return { ...real, default: { ...real, execFile }, execFile };
+});
+
 const answer = vi.hoisted(() => ({ fail: 'connect ENOENT /run/x.sock' as string | null, calls: 0 }));
 vi.mock('../../src/core/daemon/client', async (orig) => {
   const real = await orig<typeof import('../../src/core/daemon/client')>();
@@ -124,7 +133,7 @@ describe('the link manager and the service state', () => {
     expect(r).toEqual({ ok: true, data: { did: 'wait', state: 'ready' } });
   });
 
-  it.skipIf(process.platform === 'win32')('the one button on a service that never answers gives the state\'s sentence and code, never a raw error', async () => {
+  it('the one button on a service that never answers gives the state\'s sentence and code, never a raw error', async () => {
     M.noteServiceStarting();
     M.startDaemonLink();
     await tick(0);
@@ -143,8 +152,7 @@ describe('the link manager and the service state', () => {
     expect(await M.fixService()).toEqual({ ok: true, data: { did: 'none', state: 'ready' } });
   });
 
-  // On Windows the real service table answers too, and its first answer is one more kind of failure.
-  it.skipIf(process.platform === 'win32')('a different kind of failure is logged at once', async () => {
+  it('a different kind of failure is logged at once', async () => {
     M.setLinkWatching(true);
     M.startDaemonLink();
     await tick(3_000);
