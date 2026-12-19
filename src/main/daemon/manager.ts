@@ -855,8 +855,16 @@ export function serviceOwner(home = DEFAULT_DAEMON_HOME): string | null {
   }
 }
 
-export async function installService(staging = stagingHome()): Promise<{ ok: boolean; error?: string; code?: string; data?: { relogin: boolean } }> {
+/** What the installer works from: during a wallet switch the staged device and its wallet (a new data folder has no
+ *  device record at all, and an old one still names the previous wallet), else this computer's device record. */
+export function installRecord(staging = stagingHome()): DeviceRecord | null {
   const rec = deviceRecord();
+  const sw = staging === switchHome() ? pendingSwitch() : null;
+  return sw ? { device: sw.device, home: rec?.home ?? DEFAULT_DAEMON_HOME, owner: sw.owner, at: sw.at } : rec;
+}
+
+export async function installService(staging = stagingHome()): Promise<{ ok: boolean; error?: string; code?: string; data?: { relogin: boolean } }> {
+  const rec = installRecord(staging);
   if (!rec) return { ok: false, error: tr('Initialise the device first.') };
   installing += 1; // nothing else starts the service while its installer runs (see autoStart)
   let r: Awaited<ReturnType<typeof runElevated>>;
