@@ -1,0 +1,66 @@
+# What GitHub's machines can do for the live network tests. By hand only; installs nothing of ours, spends nothing.
+name: trial
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: 'Windows versions for the VM job (JSON list)'
+        type: string
+        default: '["11e","10e"]'
+      parts:
+        description: 'host, vm or both'
+        type: string
+        default: both
+permissions:
+  contents: read
+jobs:
+  card:
+    if: inputs.parts != 'vm'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        seconds: [3, 60]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Network card off and on again
+        shell: powershell
+        run: tests/live/trial/card.ps1 -Seconds ${{ matrix.seconds }}
+      - name: The job is still connected
+        shell: powershell
+        run: Get-Content C:\trial\card.log; (Invoke-WebRequest https://api.github.com/zen -UseBasicParsing).StatusCode
+  host:
+    if: inputs.parts != 'vm'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [facts, capture, second-card, wsl]
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: tests/live/trial/host.ps1 -What ${{ matrix.what }}
+  vm:
+    if: inputs.parts != 'host'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(inputs.windows) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine
+        run: |
+          nproc; free -g | head -2; df -h / /mnt 2>/dev/null; ls -l /dev/kvm
+          grep -m1 'model name' /proc/cpuinfo
+      - name: Windows installs, restarts and reports
+        run: bash tests/live/trial/vm.sh '${{ matrix.version }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vm-${{ matrix.version }}
+          path: out/
+          if-no-files-found: warn

@@ -2,6 +2,7 @@ name: ci
 on:
   push:
     branches: [main]
+    paths-ignore: ["tests/live/**", ".github/workflows/trial.yml", ".github/workflows/live-tests.yml"]
   pull_request:
   workflow_dispatch:
     inputs:
